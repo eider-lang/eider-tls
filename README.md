@@ -1,6 +1,6 @@
 # eider-tls
 
-TLS 1.3 ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)) for [Eider](https://github.com/klxdev/eider-lang),
+TLS 1.3 ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)) for [Eider](https://github.com/eider-lang/eider-lang),
 written in Eider: the record layer, the key schedule, the client and server handshakes, and X.509 certificate
 parsing and validation. The primitives (X25519, P-256, Ed25519, ECDSA, AES-GCM, ChaCha20-Poly1305, SHA-2, HMAC,
 HKDF) come from eider-lang's `crypto` package over an audited libcrypto (AWS-LC by default); the protocol and
