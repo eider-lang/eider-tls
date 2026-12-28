@@ -98,7 +98,8 @@ fn main() uses io, fs, net, clock {
     }
     match opt("cert") {
         Some(cp) => {
-            let parts = strings.split(cp, ":")
+            // (Windows: the shell turns the list into one with `;`, a path there has a `:`)
+            let parts = strings.split(cp, if strings.contains(cp, ";") { ";" } else { ":" })
             cfg.identity = Some(config.identity_from_files(parts[0].copy(), parts[1].copy()).unwrap())
         }
         None => {}

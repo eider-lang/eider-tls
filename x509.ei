@@ -13,6 +13,7 @@
 //! certificate policies or name constraints, and it matches issuer to subject names by their
 //! DER bytes, not by RFC 5280's normalised comparison.
 
+import core.sys
 import std.bytes
 import std.fs
 import crypto
@@ -763,8 +764,11 @@ pub fn store_from_pem(text: List[u8]) -> Result[Store, String] {
 }
 
 /// The operating system's trust store: the first of the usual bundle files that exists
-/// (Fedora/RHEL, Debian/Ubuntu, Alpine/SUSE, FreeBSD).
+/// (Fedora/RHEL, Debian/Ubuntu, Alpine/SUSE, FreeBSD); on Windows its certificate store, by the
+/// name under which the toolchain gives it (eider-lang's core/ABI.md "Windows"), and no such file:
+/// there `/etc` is a directory that any user could make.
 pub fn system_store() -> Result[Store, String] uses fs {
+    if sys.OS == "windows" { return store_from_pem(fs.read("/dev/eider/roots.pem".bytes())?) }
     let paths = [
         "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/certs/ca-certificates.crt",
         "/etc/ssl/cert.pem", "/etc/ssl/ca-bundle.pem", "/usr/local/share/certs/ca-root-nss.crt"

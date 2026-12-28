@@ -2,6 +2,7 @@
 // chain can be wrong), host name matching and the DER time rules. `now` is fixed so the
 // result does not depend on the date the test runs.
 
+import core.sys
 import std.bytes
 import std.fs
 import std.io
@@ -134,7 +135,9 @@ fn main() uses io, fs {
     // the operating system's bundle, when there is one: it all parses (most roots are RSA or P-384)
     match x509.system_store() {
         Ok(st) => {
-            let all = st.skipped == 0 && st.roots.len() > 50
+            // (Windows fetches most of its roots when something first needs them, so a new system has few)
+            let least: usize = if sys.OS == "windows" { 5 } else { 50 }
+            let all = st.skipped == 0 && st.roots.len() > least
             print("system store: parses without a skipped certificate: {all}")
         }
         Err(e) => print("system store: absent")
