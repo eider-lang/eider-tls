@@ -24,7 +24,7 @@ If you want https rather than TLS itself, use [eider-http](https://github.com/ei
 
 ```sh
 eider new secure && cd secure
-eider add tls --git https://github.com/eider-lang/eider-tls.git --version 0.11.1
+eider add tls --git https://github.com/eider-lang/eider-tls.git --version 0.12.0
 ```
 
 It grants tls what it uses: `clock`, `fs`, `io` and `net`. Then `import tls`.
