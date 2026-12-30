@@ -6,6 +6,7 @@ import std.bytes
 import std.fs
 import std.io
 import std.net
+import std.ioerror
 import std.stream
 import std.task
 import std.time
@@ -21,7 +22,7 @@ fn rd(name: str) -> List[u8] uses fs {
 }
 
 // a function written for any stream, as http's would be after the adapter
-fn shout[S: stream.Reader + stream.Writer](inout s: S) -> Result[String, stream.Error] uses io {
+fn shout[S: stream.Reader + stream.Writer](inout s: S) -> Result[String, ioerror.Error] uses io {
     let mut got: List[u8] = List.new()
     while got.len() < 11 {
         let b = s.read(64)?

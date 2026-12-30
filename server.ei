@@ -7,6 +7,7 @@
 //! certificate by SNI (one identity per configuration; the chosen name is in
 //! `Conn.server_name`), post-handshake client authentication.
 
+import std.ioerror
 import std.stream
 import std.time
 import crypto
@@ -46,7 +47,7 @@ fn validate(cfg: config.ServerConfig) -> Option[alert.Error] {
     }
     if cfg.identity.chain.len() == 0 { return Some(usage("config: the identity has no certificates")) }
     match config.check_alpn(cfg.alpn) {
-        Some(m) => return Some(alert.Error(alert.Usage, alert.InternalError, m, stream.Other))
+        Some(m) => return Some(alert.Error(alert.Usage, alert.InternalError, m, ioerror.Other))
         None => {}
     }
     None

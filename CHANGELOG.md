@@ -3,6 +3,13 @@
 eider-tls's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it goes
 with (`eider` in eider.toml), the PATCH its own.
 
+## Unreleased
+
+- **Breaking, for Eider 0.12: `config.identity_from_files` and `x509.system_store` fail with an `ioerror.Error`** (`kind`, `message`,
+  `code`) in place of a String, and reading and writing a connection as a stream does too (`ioerror.Error` was `stream.Error`).
+  `alert.Error` has the kind of a failed read or write in `io_kind: ioerror.Kind`, and `to_io()` gives the whole error as an `ioerror.Error`.
+
+
 ## 0.11.1
 
 - **New address: `https://github.com/eider-lang/eider-tls.git`** (it was under `klxdev`; eider-lang#314). A package is known by its address, so change

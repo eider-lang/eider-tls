@@ -7,6 +7,7 @@ import std.bytes
 import std.fs
 import std.io
 import std.net
+import std.ioerror
 import std.stream
 import std.strings
 import std.task
@@ -235,13 +236,13 @@ fn scenario_with(name: str, ccfg: config.ClientConfig, scfg: config.ServerConfig
 type Flip = { inner: stream.Fd, at: usize, seen: usize }
 
 impl stream.Reader for Flip {
-    fn read(inout self, max: usize) -> Result[List[u8], stream.Error] uses io {
+    fn read(inout self, max: usize) -> Result[List[u8], ioerror.Error] uses io {
         let mut b = self.inner.read(max)?
         self.flip(inout b)
         Ok(b)
     }
 
-    fn read_by(inout self, max: usize, dl: time.Deadline) -> Result[List[u8], stream.Error] uses io, clock {
+    fn read_by(inout self, max: usize, dl: time.Deadline) -> Result[List[u8], ioerror.Error] uses io, clock {
         let mut b = self.inner.read_by(max, dl)?
         self.flip(inout b)
         Ok(b)
@@ -260,10 +261,10 @@ impl Flip {
 }
 
 impl stream.Writer for Flip {
-    fn write(inout self, data: List[u8]) -> Result[usize, stream.Error] uses io { self.inner.write(data) }
-    fn write_by(inout self, data: List[u8], dl: time.Deadline) -> Result[usize, stream.Error] uses io, clock { self.inner.write_by(data, dl) }
-    fn flush(inout self) -> Result[(), stream.Error] uses io { Ok(()) }
-    fn flush_by(inout self, dl: time.Deadline) -> Result[(), stream.Error] uses io, clock { Ok(()) }
+    fn write(inout self, data: List[u8]) -> Result[usize, ioerror.Error] uses io { self.inner.write(data) }
+    fn write_by(inout self, data: List[u8], dl: time.Deadline) -> Result[usize, ioerror.Error] uses io, clock { self.inner.write_by(data, dl) }
+    fn flush(inout self) -> Result[(), ioerror.Error] uses io { Ok(()) }
+    fn flush_by(inout self, dl: time.Deadline) -> Result[(), ioerror.Error] uses io, clock { Ok(()) }
 }
 
 // does a flipped bit at `at` in the server's flight make the handshake fail?

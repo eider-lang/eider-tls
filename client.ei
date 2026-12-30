@@ -6,6 +6,7 @@
 //! Not implemented: pre-shared keys and session resumption, 0-RTT, post-handshake client
 //! authentication, renegotiation (a TLS 1.3 connection has none).
 
+import std.ioerror
 import std.stream
 import std.time
 import crypto
@@ -58,7 +59,7 @@ fn validate(cfg: config.ClientConfig) -> Option[alert.Error] {
         }
     }
     match config.check_alpn(cfg.alpn) {
-        Some(m) => return Some(alert.Error(alert.Usage, alert.InternalError, m, stream.Other))
+        Some(m) => return Some(alert.Error(alert.Usage, alert.InternalError, m, ioerror.Other))
         None => {}
     }
     None

@@ -16,6 +16,7 @@
 import core.sys
 import std.bytes
 import std.fs
+import std.ioerror
 import crypto
 import tls.asn1
 import tls.pem
@@ -767,8 +768,8 @@ pub fn store_from_pem(text: List[u8]) -> Result[Store, String] {
 /// (Fedora/RHEL, Debian/Ubuntu, Alpine/SUSE, FreeBSD); on Windows its certificate store, by the
 /// name under which the toolchain gives it (eider-lang's core/ABI.md "Windows"), and no such file:
 /// there `/etc` is a directory that any user could make.
-pub fn system_store() -> Result[Store, String] uses fs {
-    if sys.OS == "windows" { return store_from_pem(fs.read("/dev/eider/roots.pem".bytes())?) }
+pub fn system_store() -> Result[Store, ioerror.Error] uses fs {
+    if sys.OS == "windows" { return store_from_pem(fs.read("/dev/eider/roots.pem".bytes())?).map_err(ioerror.invalid_data) }
     let paths = [
         "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/certs/ca-certificates.crt",
         "/etc/ssl/cert.pem", "/etc/ssl/ca-bundle.pem", "/usr/local/share/certs/ca-root-nss.crt"
@@ -776,10 +777,10 @@ pub fn system_store() -> Result[Store, String] uses fs {
     for p in paths {
         if fs.exists(p.bytes()) {
             let text = fs.read(p.bytes())?
-            return store_from_pem(text)
+            return store_from_pem(text).map_err(ioerror.invalid_data)
         }
     }
-    Err(String.from("x509: no system certificate bundle found"))
+    Err(ioerror.new(ioerror.NotFound, "x509: no system certificate bundle found"))
 }
 
 // ------------------------------------------------------------------ chain validation

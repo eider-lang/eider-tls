@@ -17,6 +17,7 @@
 //! close_notify is `Truncated`, so a stream cut short cannot pass for a complete one. A read
 //! that times out consumed nothing and the connection goes on.
 
+import std.ioerror
 import std.stream
 import std.time
 import crypto
@@ -83,7 +84,7 @@ pub fn cert_failure(f: x509.Failure) -> alert.Error {
         x509.Unsupported => alert.UnsupportedCertificate
         _ => alert.BadCertificate
     }
-    alert.Error(alert.Certificate, a, f.detail, stream.Other)
+    alert.Error(alert.Certificate, a, f.detail, ioerror.Other)
 }
 
 // ================================================================== the core (no I/O)
@@ -99,7 +100,7 @@ fn pop_record[S](inout c: Conn[S]) -> Result[Option[RecIn], alert.Error] {
         let limit = if c.rd_on { record.MAX_PROTECTED } else { record.MAX_PLAINTEXT }
         match record.parse(c.inbuf, 0, limit) {
             record.NeedMore(n) => { return Ok(None) }
-            record.Bad(a, why) => return Err(alert.Error(alert.Protocol, a, why, stream.Other))
+            record.Bad(a, why) => return Err(alert.Error(alert.Protocol, a, why, ioerror.Other))
             record.Record(ct, hdr, body, used) => {
                 c.inbuf.remove_range(0, used)
                 if ct == record.CHANGE_CIPHER_SPEC {
@@ -178,7 +179,7 @@ fn on_alert[S](inout c: Conn[S], data: List[u8]) -> Result[(), alert.Error] {
         c.peer_closed = true
         return Ok(())
     }
-    Err(alert.Error(alert.PeerAlert, a, String.from("the peer sent an alert"), stream.Other))
+    Err(alert.Error(alert.PeerAlert, a, String.from("the peer sent an alert"), ioerror.Other))
 }
 
 /// Handles one post-handshake handshake message: NewSessionTicket (dropped), KeyUpdate (the
@@ -264,7 +265,7 @@ fn fail[S](inout c: Conn[S], e: alert.Error) -> alert.Error {
 
 fn closed_error() -> alert.Error { alert.fail(alert.Usage, alert.InternalError, "the connection is closed") }
 
-fn timed_out(e: alert.Error) -> bool { e.kind == alert.Io && e.io_kind == stream.TimedOut }
+fn timed_out(e: alert.Error) -> bool { e.kind == alert.Io && e.io_kind == ioerror.TimedOut }
 
 // ================================================================== I/O with a deadline
 
@@ -463,19 +464,6 @@ fn after[T, S: stream.Reader + stream.Writer](inout c: Conn[S], r: Result[T, ale
 
 // ================================================================== the connection's methods
 
-fn to_stream(e: alert.Error) -> stream.Error {
-    match e.kind {
-        alert.Io => stream.Error(e.io_kind, e.message)
-        alert.Truncated => stream.Error(stream.UnexpectedEof, e.message)
-        alert.Usage => stream.Error(stream.InvalidInput, e.message)
-        _ => {
-            let mut m = String.from("")
-            e.show(inout m)
-            stream.Error(stream.InvalidData, m)
-        }
-    }
-}
-
 fn bad_max() -> alert.Error { alert.fail(alert.Usage, alert.InternalError, "read: max must be at least 1") }
 
 impl[S: stream.Reader + stream.Writer] Conn[S] {
@@ -596,37 +584,37 @@ impl[S: stream.Reader + stream.Writer] Conn[S] {
 }
 
 impl[S: stream.Reader + stream.Writer] stream.Reader for Conn[S] {
-    fn read(inout self, max: usize) -> Result[List[u8], stream.Error] uses io {
+    fn read(inout self, max: usize) -> Result[List[u8], ioerror.Error] uses io {
         match self.recv(max) {
             Ok(b) => Ok(b)
-            Err(e) => Err(to_stream(e))
+            Err(e) => Err(e.to_io())
         }
     }
 
-    fn read_by(inout self, max: usize, dl: time.Deadline) -> Result[List[u8], stream.Error] uses io, clock {
+    fn read_by(inout self, max: usize, dl: time.Deadline) -> Result[List[u8], ioerror.Error] uses io, clock {
         match self.recv_by(max, dl) {
             Ok(b) => Ok(b)
-            Err(e) => Err(to_stream(e))
+            Err(e) => Err(e.to_io())
         }
     }
 }
 
 impl[S: stream.Reader + stream.Writer] stream.Writer for Conn[S] {
-    fn write(inout self, data: List[u8]) -> Result[usize, stream.Error] uses io {
+    fn write(inout self, data: List[u8]) -> Result[usize, ioerror.Error] uses io {
         match self.send(data) {
             Ok(_) => Ok(data.len())
-            Err(e) => Err(to_stream(e))
+            Err(e) => Err(e.to_io())
         }
     }
 
-    fn write_by(inout self, data: List[u8], dl: time.Deadline) -> Result[usize, stream.Error] uses io, clock {
+    fn write_by(inout self, data: List[u8], dl: time.Deadline) -> Result[usize, ioerror.Error] uses io, clock {
         match self.send_by(data, dl) {
             Ok(_) => Ok(data.len())
-            Err(e) => Err(to_stream(e))
+            Err(e) => Err(e.to_io())
         }
     }
 
-    fn flush(inout self) -> Result[(), stream.Error] uses io { Ok(()) }
+    fn flush(inout self) -> Result[(), ioerror.Error] uses io { Ok(()) }
 
-    fn flush_by(inout self, dl: time.Deadline) -> Result[(), stream.Error] uses io, clock { Ok(()) }
+    fn flush_by(inout self, dl: time.Deadline) -> Result[(), ioerror.Error] uses io, clock { Ok(()) }
 }
