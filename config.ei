@@ -11,11 +11,11 @@ import tls.suite
 import tls.x509
 
 /// A certificate chain (DER, leaf first) and the leaf's private key.
-pub type Identity = { chain: List[List[u8]], key: keyfile.SigningKey }
+type Identity = { chain: List[List[u8]], key: keyfile.SigningKey }
 
 /// Reads an identity from PEM text: every CERTIFICATE block in `chain_pem` in order, and the
 /// private key in `key_pem`.
-pub fn identity_from_pem(chain_pem: List[u8], key_pem: List[u8]) -> Result[Identity, String] {
+fn identity_from_pem(chain_pem: List[u8], key_pem: List[u8]) -> Result[Identity, String] {
     let blocks = pem.decode_all(chain_pem)?
     let mut chain: List[List[u8]] = List.new()
     for b in blocks {
@@ -55,7 +55,7 @@ pub fn identity_from_pem(chain_pem: List[u8], key_pem: List[u8]) -> Result[Ident
     Ok(Identity(chain, key))
 }
 
-fn leaf_key_is(leaf: x509.Cert, kind: x509.KeyKind, pubkey: List[u8]) -> bool {
+private fn leaf_key_is(leaf: x509.Cert, kind: x509.KeyKind, pubkey: List[u8]) -> bool {
     let same_kind = match leaf.key_kind {
         x509.Ed25519Key => match kind { x509.Ed25519Key => true, _ => false }
         x509.P256Key => match kind { x509.P256Key => true, _ => false }
@@ -67,18 +67,18 @@ fn leaf_key_is(leaf: x509.Cert, kind: x509.KeyKind, pubkey: List[u8]) -> bool {
 }
 
 /// Reads an identity from two files.
-pub fn identity_from_files(chain_path: String, key_path: String) -> Result[Identity, ioerror.Error] uses fs {
+fn identity_from_files(chain_path: String, key_path: String) -> Result[Identity, ioerror.Error] uses fs {
     let c = fs.read(chain_path.bytes())?
     let k = fs.read(key_path.bytes())?
     identity_from_pem(c, k).map_err(ioerror.invalid_data)
 }
 
 /// How a client treats the server's certificate.
-pub type Verify =
+type Verify =
     | Full
     | Insecure
 
-pub type ClientConfig = {
+type ClientConfig = {
     /// The host name to verify the certificate for and to send as SNI (an IP literal is
     /// verified against the certificate's IP addresses and not sent as SNI). Required unless
     /// `verify` is `Insecure`.
@@ -100,7 +100,7 @@ pub type ClientConfig = {
     identity: Option[Identity]
 }
 
-pub fn default_groups() -> List[u32] {
+fn default_groups() -> List[u32] {
     let mut g: List[u32] = List.new()
     g.push(handshake.GROUP_X25519)
     g.push(handshake.GROUP_SECP256R1)
@@ -110,19 +110,19 @@ pub fn default_groups() -> List[u32] {
 
 /// A client config that verifies the server's certificate against `roots` for the host
 /// `server_name`.
-pub fn client_config(server_name: str, roots: x509.Store) -> ClientConfig {
+fn client_config(server_name: str, roots: x509.Store) -> ClientConfig {
     let mut share: List[u32] = List.new()
     share.push(handshake.GROUP_X25519)
     ClientConfig(Some(server_name.bytes()), roots, Full, List.new(), suite.all(), default_groups(), share, None, None)
 }
 
 /// How a server treats client certificates.
-pub type ClientAuth =
+type ClientAuth =
     | NoClientAuth
     | RequestClientAuth(roots: x509.Store)
     | RequireClientAuth(roots: x509.Store)
 
-pub type ServerConfig = {
+type ServerConfig = {
     identity: Identity,
     /// Application protocols in preference order. If empty, ALPN is not negotiated; if not
     /// empty and the client offers ALPN with none in common, the handshake fails with
@@ -134,12 +134,12 @@ pub type ServerConfig = {
     now: Option[i64]
 }
 
-pub fn server_config(identity: Identity) -> ServerConfig {
+fn server_config(identity: Identity) -> ServerConfig {
     ServerConfig(identity, List.new(), suite.all(), default_groups(), NoClientAuth, None)
 }
 
 /// The first reason a configuration cannot work, or None.
-pub fn check_alpn(alpn: List[List[u8]]) -> Option[String] {
+fn check_alpn(alpn: List[List[u8]]) -> Option[String] {
     let mut total: usize = 0
     for p in alpn {
         if p.len() == 0 || p.len() > 255 { return Some(String.from("config: an ALPN protocol name must be 1 to 255 bytes")) }

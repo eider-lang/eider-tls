@@ -23,23 +23,23 @@ import tls.suite
 import tls.wire
 import tls.x509
 
-fn usage(m: str) -> alert.Error { alert.fail(alert.Usage, alert.InternalError, m) }
+private fn usage(m: str) -> alert.Error { alert.fail(alert.Usage, alert.InternalError, m) }
 
-fn unix_now(cfg: config.ServerConfig) -> i64 uses clock {
+private fn unix_now(cfg: config.ServerConfig) -> i64 uses clock {
     match cfg.now {
         Some(t) => t
         None => time.unix_seconds()
     }
 }
 
-fn contains_u32(xs: List[u32], x: u32) -> bool {
+private fn contains_u32(xs: List[u32], x: u32) -> bool {
     for y in xs {
         if y == x { return true }
     }
     false
 }
 
-fn validate(cfg: config.ServerConfig) -> Option[alert.Error] {
+private fn validate(cfg: config.ServerConfig) -> Option[alert.Error] {
     if cfg.suites.len() == 0 { return Some(usage("config: no cipher suites")) }
     if cfg.groups.len() == 0 { return Some(usage("config: no key exchange groups")) }
     for g in cfg.groups {
@@ -55,7 +55,7 @@ fn validate(cfg: config.ServerConfig) -> Option[alert.Error] {
 
 /// Runs the server handshake on `io`. On failure an alert has been sent (best effort) and the
 /// stream is left for the caller to close. `dl` bounds the whole handshake.
-pub fn accept[S: stream.Reader + stream.Writer](io: S, cfg: config.ServerConfig, dl: time.Deadline) -> Result[conn.Conn[S], alert.Error] uses io, clock {
+fn accept[S: stream.Reader + stream.Writer](io: S, cfg: config.ServerConfig, dl: time.Deadline) -> Result[conn.Conn[S], alert.Error] uses io, clock {
     let mut c = conn.new_conn(io, false)
     match validate(cfg) {
         Some(e) => return Err(e)
@@ -67,7 +67,7 @@ pub fn accept[S: stream.Reader + stream.Writer](io: S, cfg: config.ServerConfig,
     }
 }
 
-fn read_client_hello[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], dl: time.Deadline) -> Result[(handshake.ClientHello, List[u8]), alert.Error] uses io, clock {
+private fn read_client_hello[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], dl: time.Deadline) -> Result[(handshake.ClientHello, List[u8]), alert.Error] uses io, clock {
     let m = conn.next_hs(inout c, dl)?
     if m.typ != handshake.CLIENT_HELLO {
         return Err(alert.protocol(alert.UnexpectedMessage, "expected ClientHello"))
@@ -78,7 +78,7 @@ fn read_client_hello[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], dl
     }
 }
 
-fn run[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], cfg: config.ServerConfig, dl: time.Deadline) -> Result[(), alert.Error] uses io, clock {
+private fn run[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], cfg: config.ServerConfig, dl: time.Deadline) -> Result[(), alert.Error] uses io, clock {
     let (first, first_raw) = read_client_hello(inout c, dl)?
     let mut ch = first.copy()
     if !contains_u32(ch.versions, handshake.TLS13) {

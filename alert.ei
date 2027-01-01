@@ -3,7 +3,7 @@
 import std.ioerror
 
 /// The alerts TLS 1.3 defines (and the two TLS 1.2 ones a 1.3 peer may still send).
-pub type Alert =
+type Alert =
     | CloseNotify
     | UnexpectedMessage
     | BadRecordMac
@@ -34,7 +34,7 @@ pub type Alert =
     | UnknownAlert
 
 /// The wire value of an alert description.
-pub fn code(a: Alert) -> u8 {
+fn code(a: Alert) -> u8 {
     match a {
         CloseNotify => 0
         UnexpectedMessage => 10
@@ -68,7 +68,7 @@ pub fn code(a: Alert) -> u8 {
 }
 
 /// The alert for a wire value (`UnknownAlert` for one this package does not know).
-pub fn from_code(c: u8) -> Alert {
+fn from_code(c: u8) -> Alert {
     match c {
         0 => CloseNotify
         10 => UnexpectedMessage
@@ -101,7 +101,7 @@ pub fn from_code(c: u8) -> Alert {
     }
 }
 
-pub fn name(a: Alert) -> str {
+fn name(a: Alert) -> str {
     match a {
         CloseNotify => "close_notify"
         UnexpectedMessage => "unexpected_message"
@@ -135,7 +135,7 @@ pub fn name(a: Alert) -> str {
 }
 
 /// Where a failure came from.
-pub type Kind =
+type Kind =
     | Protocol
     | Certificate
     | Io
@@ -146,15 +146,15 @@ pub type Kind =
 /// A TLS failure. `alert` is the alert this side sent for it (or the one the peer sent, for
 /// `PeerAlert`); `Io` carries the stream's kind in `io_kind`; `Truncated` is a connection
 /// that ended without close_notify.
-pub type Error = { kind: Kind, alert: Alert, message: String, io_kind: ioerror.Kind }
+type Error = { kind: Kind, alert: Alert, message: String, io_kind: ioerror.Kind }
 
-pub fn fail(kind: Kind, a: Alert, message: str) -> Error {
+fn fail(kind: Kind, a: Alert, message: str) -> Error {
     Error(kind, a, String.from(message), ioerror.Other)
 }
 
-pub fn protocol(a: Alert, message: str) -> Error { fail(Protocol, a, message) }
+fn protocol(a: Alert, message: str) -> Error { fail(Protocol, a, message) }
 
-pub fn io_error(e: ioerror.Error) -> Error {
+fn io_error(e: ioerror.Error) -> Error {
     Error(Io, InternalError, e.message, e.kind)
 }
 

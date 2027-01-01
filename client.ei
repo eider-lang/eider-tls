@@ -22,16 +22,16 @@ import tls.suite
 import tls.wire
 import tls.x509
 
-fn usage(m: str) -> alert.Error { alert.fail(alert.Usage, alert.InternalError, m) }
+private fn usage(m: str) -> alert.Error { alert.fail(alert.Usage, alert.InternalError, m) }
 
-fn unix_now(cfg: config.ClientConfig) -> i64 uses clock {
+private fn unix_now(cfg: config.ClientConfig) -> i64 uses clock {
     match cfg.now {
         Some(t) => t
         None => time.unix_seconds()
     }
 }
 
-fn validate(cfg: config.ClientConfig) -> Option[alert.Error] {
+private fn validate(cfg: config.ClientConfig) -> Option[alert.Error] {
     if cfg.suites.len() == 0 { return Some(usage("config: no cipher suites")) }
     if cfg.groups.len() == 0 || cfg.share_groups.len() == 0 { return Some(usage("config: no key exchange groups")) }
     for g in cfg.groups {
@@ -65,26 +65,26 @@ fn validate(cfg: config.ClientConfig) -> Option[alert.Error] {
     None
 }
 
-fn random32() -> Result[List[u8], alert.Error] uses io {
+private fn random32() -> Result[List[u8], alert.Error] uses io {
     match crypto.random_bytes(32) {
         Ok(b) => Ok(b)
         Err(e) => Err(conn.cfail(e))
     }
 }
 
-fn contains_u32(xs: List[u32], x: u32) -> bool {
+private fn contains_u32(xs: List[u32], x: u32) -> bool {
     for y in xs {
         if y == x { return true }
     }
     false
 }
 
-fn sigalg_list() -> List[u32] { kex.sigalgs() }
+private fn sigalg_list() -> List[u32] { kex.sigalgs() }
 
 /// Runs the client handshake on `io` and returns the connection. On failure an alert has been
 /// sent (best effort) and the stream is left for the caller to close. `dl` bounds the whole
 /// handshake.
-pub fn connect[S: stream.Reader + stream.Writer](io: S, cfg: config.ClientConfig, dl: time.Deadline) -> Result[conn.Conn[S], alert.Error] uses io, clock {
+fn connect[S: stream.Reader + stream.Writer](io: S, cfg: config.ClientConfig, dl: time.Deadline) -> Result[conn.Conn[S], alert.Error] uses io, clock {
     let mut c = conn.new_conn(io, true)
     match validate(cfg) {
         Some(e) => return Err(e)
@@ -96,7 +96,7 @@ pub fn connect[S: stream.Reader + stream.Writer](io: S, cfg: config.ClientConfig
     }
 }
 
-fn run[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], cfg: config.ClientConfig, dl: time.Deadline) -> Result[(), alert.Error] uses io, clock {
+private fn run[S: stream.Reader + stream.Writer](inout c: conn.Conn[S], cfg: config.ClientConfig, dl: time.Deadline) -> Result[(), alert.Error] uses io, clock {
     // SNI is for names, not for IP literals (RFC 6066 section 3)
     let mut sni: Option[List[u8]] = None
     match cfg.server_name {

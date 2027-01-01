@@ -9,16 +9,16 @@ import tls.keyfile
 import tls.x509
 
 /// An ephemeral key and its public share.
-pub type Kex =
+type Kex =
     | X25519Kex(sec: crypto.X25519Secret, share: List[u8])
     | P256Kex(sec: crypto.P256Secret, share: List[u8])
     | P384Kex(sec: crypto.EcSecret, share: List[u8])
 
-pub fn supported(group: u32) -> bool {
+fn supported(group: u32) -> bool {
     group == handshake.GROUP_X25519 || group == handshake.GROUP_SECP256R1 || group == handshake.GROUP_SECP384R1
 }
 
-pub fn group_of(k: Kex) -> u32 {
+fn group_of(k: Kex) -> u32 {
     match k {
         X25519Kex(_, _) => handshake.GROUP_X25519
         P256Kex(_, _) => handshake.GROUP_SECP256R1
@@ -26,7 +26,7 @@ pub fn group_of(k: Kex) -> u32 {
     }
 }
 
-pub fn share_of(k: Kex) -> List[u8] {
+fn share_of(k: Kex) -> List[u8] {
     match k {
         X25519Kex(_, s) => s
         P256Kex(_, s) => s
@@ -35,7 +35,7 @@ pub fn share_of(k: Kex) -> List[u8] {
 }
 
 /// A fresh key for `group`.
-pub fn generate(group: u32) -> Result[Kex, crypto.Error] uses io {
+fn generate(group: u32) -> Result[Kex, crypto.Error] uses io {
     if group == handshake.GROUP_X25519 {
         let sk = crypto.x25519_generate()?
         let pk = crypto.x25519_public(sk)?
@@ -56,7 +56,7 @@ pub fn generate(group: u32) -> Result[Kex, crypto.Error] uses io {
 
 /// Is `data` a well-formed share for `group` (the right length; for P-256 and P-384 an
 /// uncompressed point)? Whether a point is on the curve is checked when it is used.
-pub fn valid_share(group: u32, data: List[u8]) -> bool {
+fn valid_share(group: u32, data: List[u8]) -> bool {
     if group == handshake.GROUP_X25519 { return data.len() == 32 }
     if group == handshake.GROUP_SECP256R1 { return data.len() == 65 && data[0] == 4 }
     if group == handshake.GROUP_SECP384R1 { return data.len() == 97 && data[0] == 4 }
@@ -65,7 +65,7 @@ pub fn valid_share(group: u32, data: List[u8]) -> bool {
 
 /// The shared secret with the peer's share: Err for an invalid share (an all-zero X25519
 /// result, a point not on the curve).
-pub fn agree(k: Kex, peer: List[u8]) -> Result[List[u8], crypto.Error] {
+fn agree(k: Kex, peer: List[u8]) -> Result[List[u8], crypto.Error] {
     match k {
         X25519Kex(sec, _) => {
             let p = crypto.x25519_public_key(peer)?
@@ -89,7 +89,7 @@ pub fn agree(k: Kex, peer: List[u8]) -> Result[List[u8], crypto.Error] {
 
 /// The signature schemes offered in signature_algorithms and CertificateRequest: the ones
 /// CertificateVerify may use, then the RSA PKCS#1 ones, which are for certificates only.
-pub fn sigalgs() -> List[u32] {
+fn sigalgs() -> List[u32] {
     let mut l: List[u32] = List.new()
     l.push(handshake.SIG_ED25519)
     l.push(handshake.SIG_ECDSA_SECP256R1_SHA256)
@@ -105,11 +105,11 @@ pub fn sigalgs() -> List[u32] {
 
 /// May `alg` sign a CertificateVerify? (RFC 8446 section 4.2.3: not the rsa_pkcs1_* schemes, which are
 /// only for certificates.)
-pub fn handshake_scheme(alg: u32) -> bool {
+fn handshake_scheme(alg: u32) -> bool {
     alg != handshake.SIG_RSA_PKCS1_SHA256 && alg != handshake.SIG_RSA_PKCS1_SHA384 && alg != handshake.SIG_RSA_PKCS1_SHA512
 }
 
-fn contains(xs: List[u32], x: u32) -> bool {
+private fn contains(xs: List[u32], x: u32) -> bool {
     for y in xs {
         if y == x { return true }
     }
@@ -118,7 +118,7 @@ fn contains(xs: List[u32], x: u32) -> bool {
 
 /// The schemes `key` can sign CertificateVerify with, in the order the server prefers them
 /// (TLS 1.3 ties ECDSA to the curve and uses PSS for RSA keys).
-pub fn schemes_of(key: keyfile.SigningKey) -> List[u32] {
+fn schemes_of(key: keyfile.SigningKey) -> List[u32] {
     let mut l: List[u32] = List.new()
     match key {
         keyfile.EdKey(_) => l.push(handshake.SIG_ED25519)
@@ -138,14 +138,14 @@ pub fn schemes_of(key: keyfile.SigningKey) -> List[u32] {
 }
 
 /// The scheme to sign with: the first of `schemes_of(key)` that the peer listed.
-pub fn pick_scheme(key: keyfile.SigningKey, peer: List[u32]) -> Option[u32] {
+fn pick_scheme(key: keyfile.SigningKey, peer: List[u32]) -> Option[u32] {
     for s in schemes_of(key) {
         if contains(peer, s) { return Some(s) }
     }
     None
 }
 
-fn rsa_hash(alg: u32) -> Option[crypto.Hash] {
+private fn rsa_hash(alg: u32) -> Option[crypto.Hash] {
     if alg == handshake.SIG_RSA_PSS_RSAE_SHA256 { return Some(crypto.Sha256) }
     if alg == handshake.SIG_RSA_PSS_RSAE_SHA384 { return Some(crypto.Sha384) }
     if alg == handshake.SIG_RSA_PSS_RSAE_SHA512 { return Some(crypto.Sha512) }
@@ -154,7 +154,7 @@ fn rsa_hash(alg: u32) -> Option[crypto.Hash] {
 
 /// Signs `content` with scheme `alg` (one of `schemes_of(key)`): Ed25519 over the bytes
 /// themselves, ECDSA with the scheme's hash, RSASSA-PSS with a salt as long as the hash.
-pub fn sign(key: keyfile.SigningKey, alg: u32, content: List[u8]) -> Result[List[u8], crypto.Error] uses io {
+fn sign(key: keyfile.SigningKey, alg: u32, content: List[u8]) -> Result[List[u8], crypto.Error] uses io {
     if !contains(schemes_of(key), alg) { return Err(crypto.Unsupported) }
     match key {
         keyfile.EdKey(seed) => {
@@ -180,7 +180,7 @@ pub fn sign(key: keyfile.SigningKey, alg: u32, content: List[u8]) -> Result[List
 /// Does `sig` verify over `content` under the certificate's key, with CertificateVerify
 /// scheme `alg`? The scheme must match the key's type (and for ECDSA its curve); the RSA PKCS#1
 /// schemes are never valid here.
-pub fn verify(cert: x509.Cert, alg: u32, content: List[u8], sig: List[u8]) -> bool {
+fn verify(cert: x509.Cert, alg: u32, content: List[u8], sig: List[u8]) -> bool {
     if alg == handshake.SIG_ED25519 { return x509.verify_with(cert, x509.SigEd25519, content, sig) }
     if alg == handshake.SIG_ECDSA_SECP256R1_SHA256 {
         return cert.key_kind == x509.P256Key && x509.verify_with(cert, x509.SigEcdsa(crypto.Sha256), content, sig)

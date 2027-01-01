@@ -35,7 +35,7 @@ import tls.server
 
 /// Connects to `addr` over TCP and runs the client handshake, all before `dl`. On failure the
 /// socket is closed.
-pub fn dial(addr: net.Addr, cfg: config.ClientConfig, dl: time.Deadline) -> Result[conn.Conn[stream.Fd], alert.Error] uses net, io, clock {
+fn dial(addr: net.Addr, cfg: config.ClientConfig, dl: time.Deadline) -> Result[conn.Conn[stream.Fd], alert.Error] uses net, io, clock {
     let sock = match stream.connect_by(addr, dl) {
         Ok(s) => s
         Err(e) => return Err(alert.io_error(e))
@@ -51,7 +51,7 @@ pub fn dial(addr: net.Addr, cfg: config.ClientConfig, dl: time.Deadline) -> Resu
 
 /// Accepts one TCP connection on `listener` (a listening socket from `net.listener`) and runs
 /// the server handshake on it, all before `dl`. On failure the accepted socket is closed.
-pub fn accept_on(listener: i32, cfg: config.ServerConfig, dl: time.Deadline) -> Result[conn.Conn[stream.Fd], alert.Error] uses net, io, clock {
+fn accept_on(listener: i32, cfg: config.ServerConfig, dl: time.Deadline) -> Result[conn.Conn[stream.Fd], alert.Error] uses net, io, clock {
     let a = match stream.accept_by(listener, dl) {
         Ok(a) => a
         Err(e) => return Err(alert.io_error(e))

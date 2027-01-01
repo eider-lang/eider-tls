@@ -22,12 +22,12 @@ import tls.asn1
 import tls.pem
 import tls.wire
 
-pub type KeyKind = | Ed25519Key | P256Key | P384Key | RsaKey | OtherKey
+type KeyKind = | Ed25519Key | P256Key | P384Key | RsaKey | OtherKey
 
 /// A parsed certificate. `problem` is set when it carries something this package refuses to
 /// validate (an unknown critical extension, name constraints); parsing still succeeds so a
 /// trust bundle with such a root loads, and a chain through it fails.
-pub type Cert = {
+type Cert = {
     der: List[u8],
     tbs: List[u8],
     sig_alg: List[u8],
@@ -58,41 +58,41 @@ pub type Cert = {
     problem: Option[String]
 }
 
-pub const KU_DIGITAL_SIGNATURE: u32 = 32768
-pub const KU_KEY_CERT_SIGN: u32 = 1024
+const KU_DIGITAL_SIGNATURE: u32 = 32768
+const KU_KEY_CERT_SIGN: u32 = 1024
 
 // OID contents
-fn oid_ec_public_key() -> List[u8] { wire.hex("2a8648ce3d0201") }
-fn oid_prime256v1() -> List[u8] { wire.hex("2a8648ce3d030107") }
-fn oid_ed25519() -> List[u8] { wire.hex("2b6570") }
-fn oid_secp384r1() -> List[u8] { wire.hex("2b81040022") }
-fn oid_rsa_encryption() -> List[u8] { wire.hex("2a864886f70d010101") }
-fn oid_ecdsa_sha256() -> List[u8] { wire.hex("2a8648ce3d040302") }
-fn oid_ecdsa_sha384() -> List[u8] { wire.hex("2a8648ce3d040303") }
-fn oid_ecdsa_sha512() -> List[u8] { wire.hex("2a8648ce3d040304") }
-fn oid_rsa_sha256() -> List[u8] { wire.hex("2a864886f70d01010b") }
-fn oid_rsa_sha384() -> List[u8] { wire.hex("2a864886f70d01010c") }
-fn oid_rsa_sha512() -> List[u8] { wire.hex("2a864886f70d01010d") }
-fn oid_rsassa_pss() -> List[u8] { wire.hex("2a864886f70d01010a") }
-fn oid_mgf1() -> List[u8] { wire.hex("2a864886f70d010108") }
-fn oid_sha256() -> List[u8] { wire.hex("608648016503040201") }
-fn oid_sha384() -> List[u8] { wire.hex("608648016503040202") }
-fn oid_sha512() -> List[u8] { wire.hex("608648016503040203") }
-fn oid_basic_constraints() -> List[u8] { wire.hex("551d13") }
-fn oid_key_usage() -> List[u8] { wire.hex("551d0f") }
-fn oid_san() -> List[u8] { wire.hex("551d11") }
-fn oid_eku() -> List[u8] { wire.hex("551d25") }
-fn oid_name_constraints() -> List[u8] { wire.hex("551d1e") }
-fn oid_ski() -> List[u8] { wire.hex("551d0e") }
-fn oid_aki() -> List[u8] { wire.hex("551d23") }
-fn oid_server_auth() -> List[u8] { wire.hex("2b06010505070301") }
-fn oid_client_auth() -> List[u8] { wire.hex("2b06010505070302") }
-fn oid_any_eku() -> List[u8] { wire.hex("551d2500") }
+private fn oid_ec_public_key() -> List[u8] { wire.hex("2a8648ce3d0201") }
+private fn oid_prime256v1() -> List[u8] { wire.hex("2a8648ce3d030107") }
+private fn oid_ed25519() -> List[u8] { wire.hex("2b6570") }
+private fn oid_secp384r1() -> List[u8] { wire.hex("2b81040022") }
+private fn oid_rsa_encryption() -> List[u8] { wire.hex("2a864886f70d010101") }
+private fn oid_ecdsa_sha256() -> List[u8] { wire.hex("2a8648ce3d040302") }
+private fn oid_ecdsa_sha384() -> List[u8] { wire.hex("2a8648ce3d040303") }
+private fn oid_ecdsa_sha512() -> List[u8] { wire.hex("2a8648ce3d040304") }
+private fn oid_rsa_sha256() -> List[u8] { wire.hex("2a864886f70d01010b") }
+private fn oid_rsa_sha384() -> List[u8] { wire.hex("2a864886f70d01010c") }
+private fn oid_rsa_sha512() -> List[u8] { wire.hex("2a864886f70d01010d") }
+private fn oid_rsassa_pss() -> List[u8] { wire.hex("2a864886f70d01010a") }
+private fn oid_mgf1() -> List[u8] { wire.hex("2a864886f70d010108") }
+private fn oid_sha256() -> List[u8] { wire.hex("608648016503040201") }
+private fn oid_sha384() -> List[u8] { wire.hex("608648016503040202") }
+private fn oid_sha512() -> List[u8] { wire.hex("608648016503040203") }
+private fn oid_basic_constraints() -> List[u8] { wire.hex("551d13") }
+private fn oid_key_usage() -> List[u8] { wire.hex("551d0f") }
+private fn oid_san() -> List[u8] { wire.hex("551d11") }
+private fn oid_eku() -> List[u8] { wire.hex("551d25") }
+private fn oid_name_constraints() -> List[u8] { wire.hex("551d1e") }
+private fn oid_ski() -> List[u8] { wire.hex("551d0e") }
+private fn oid_aki() -> List[u8] { wire.hex("551d23") }
+private fn oid_server_auth() -> List[u8] { wire.hex("2b06010505070301") }
+private fn oid_client_auth() -> List[u8] { wire.hex("2b06010505070302") }
+private fn oid_any_eku() -> List[u8] { wire.hex("551d2500") }
 
 // extensions that are understood well enough to ignore when critical, or that are only
 // informative: policies, CRL distribution points, authority information access, policy
 // constraints and mappings, inhibit anyPolicy, embedded SCTs, subject directory attributes
-fn ignorable_ext(d: asn1.Dr, t: asn1.Tlv) -> bool {
+private fn ignorable_ext(d: asn1.Dr, t: asn1.Tlv) -> bool {
     let ok = ["551d20", "551d1f", "2b06010505070101", "551d24", "551d21", "551d36", "2b06010401d679020402", "551d09", "551d10"]
     for o in ok {
         if asn1.is_oid(d, t, wire.hex(o)) { return true }
@@ -100,7 +100,7 @@ fn ignorable_ext(d: asn1.Dr, t: asn1.Tlv) -> bool {
     false
 }
 
-type Exts = {
+private type Exts = {
     has_bc: bool, is_ca: bool, path_len: Option[u32], key_usage: Option[u32],
     eku_present: bool, eku_server: bool, eku_client: bool,
     has_san: bool, dns: List[List[u8]], ips: List[List[u8]],
@@ -108,7 +108,7 @@ type Exts = {
     seen: List[List[u8]]
 }
 
-fn parse_basic_constraints(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
+private fn parse_basic_constraints(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
     let mut r = asn1.into(d, body)
     let seq = asn1.expect(inout r, asn1.SEQUENCE)?
     if !asn1.done(r) { return None }
@@ -129,9 +129,9 @@ fn parse_basic_constraints(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[
     Some(())
 }
 
-fn valid_dns_char(c: u8) -> bool { c > 32 && c < 127 }
+private fn valid_dns_char(c: u8) -> bool { c > 32 && c < 127 }
 
-fn parse_san(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
+private fn parse_san(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
     let mut r = asn1.into(d, body)
     let seq = asn1.expect(inout r, asn1.SEQUENCE)?
     if !asn1.done(r) { return None }
@@ -159,7 +159,7 @@ fn parse_san(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
     Some(())
 }
 
-fn parse_eku(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
+private fn parse_eku(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
     let mut r = asn1.into(d, body)
     let seq = asn1.expect(inout r, asn1.SEQUENCE)?
     if !asn1.done(r) { return None }
@@ -178,7 +178,7 @@ fn parse_eku(d: asn1.Dr, body: asn1.Tlv, inout x: Exts) -> Option[()] {
     Some(())
 }
 
-fn parse_extensions(d: asn1.Dr, wrapper: asn1.Tlv) -> Option[Exts] {
+private fn parse_extensions(d: asn1.Dr, wrapper: asn1.Tlv) -> Option[Exts] {
     let mut x = Exts(false, false, None, None, false, false, false, false, List.new(), List.new(), None, None, None, List.new())
     let mut w = asn1.into(d, wrapper)
     let seq = asn1.expect(inout w, asn1.SEQUENCE)?
@@ -240,14 +240,14 @@ fn parse_extensions(d: asn1.Dr, wrapper: asn1.Tlv) -> Option[Exts] {
 }
 
 /// Parses one DER certificate (the whole of `der`, no trailing bytes).
-pub fn parse(der: List[u8]) -> Result[Cert, String] {
+fn parse(der: List[u8]) -> Result[Cert, String] {
     match parse_opt(der) {
         Some(c) => Ok(c)
         None => Err(String.from("x509: malformed certificate"))
     }
 }
 
-fn parse_opt(der: List[u8]) -> Option[Cert] {
+private fn parse_opt(der: List[u8]) -> Option[Cert] {
     let mut top = asn1.reader(der)
     let cert = asn1.expect(inout top, asn1.SEQUENCE)?
     if !asn1.done(top) { return None }
@@ -349,14 +349,14 @@ fn parse_opt(der: List[u8]) -> Option[Cert] {
 // ------------------------------------------------------------------ signatures
 
 /// How a signature was made. `SigRsaPss`: the hash (also the MGF1 hash) and the salt length.
-pub type SigScheme =
+type SigScheme =
     | SigEd25519
     | SigEcdsa(hash: crypto.Hash)
     | SigRsaPkcs1(hash: crypto.Hash)
     | SigRsaPss(hash: crypto.Hash, salt: usize)
     | SigUnsupported
 
-pub fn is_unsupported(s: SigScheme) -> bool {
+fn is_unsupported(s: SigScheme) -> bool {
     match s {
         SigUnsupported => true
         _ => false
@@ -364,7 +364,7 @@ pub fn is_unsupported(s: SigScheme) -> bool {
 }
 
 // the hash of an AlgorithmIdentifier { sha256 | sha384 | sha512, NULL or absent }
-fn hash_alg(d: asn1.Dr, t: asn1.Tlv) -> Option[crypto.Hash] {
+private fn hash_alg(d: asn1.Dr, t: asn1.Tlv) -> Option[crypto.Hash] {
     let mut r = asn1.into(d, t)
     let oid = asn1.expect(inout r, asn1.OID)?
     match asn1.expect(inout r, asn1.NULL) {
@@ -381,7 +381,7 @@ fn hash_alg(d: asn1.Dr, t: asn1.Tlv) -> Option[crypto.Hash] {
 // RSASSA-PSS-params (RFC 4055 3.1): [0] hashAlgorithm, [1] maskGenAlgorithm, [2] saltLength, [3]
 // trailerField; the defaults are SHA-1 and a salt of 20, and SHA-1 is not supported, so the hash and
 // the MGF1 hash must be there and equal. The salt may be 0 to 1024 bytes; the trailer, when there, 1.
-fn pss_params(d: asn1.Dr, t: asn1.Tlv) -> Option[SigScheme] {
+private fn pss_params(d: asn1.Dr, t: asn1.Tlv) -> Option[SigScheme] {
     let mut p = asn1.into(d, t)
     let h0 = asn1.expect(inout p, asn1.explicit(0))?
     let mut hr = asn1.into(d, h0)
@@ -425,7 +425,7 @@ fn pss_params(d: asn1.Dr, t: asn1.Tlv) -> Option[SigScheme] {
 }
 
 /// The signature algorithm `c` was signed with.
-pub fn sig_scheme(c: Cert) -> SigScheme {
+fn sig_scheme(c: Cert) -> SigScheme {
     let mut d = asn1.reader(c.sig_alg)
     let seq = match asn1.expect(inout d, asn1.SEQUENCE) {
         Some(s) => s
@@ -468,7 +468,7 @@ pub fn sig_scheme(c: Cert) -> SigScheme {
     SigUnsupported
 }
 
-fn rsa_key_of(k: Cert) -> Option[crypto.RsaPublic] {
+private fn rsa_key_of(k: Cert) -> Option[crypto.RsaPublic] {
     match k.key_kind {
         RsaKey => {
             match crypto.public_key_from_spki(k.spki) {
@@ -487,7 +487,7 @@ fn rsa_key_of(k: Cert) -> Option[crypto.RsaPublic] {
 
 /// Why the key of `k` cannot verify a signature made with `s` (a key of another type, an RSA
 /// key outside 2048 to 8192 bits), or None when it can be tried.
-pub fn key_problem(k: Cert, s: SigScheme) -> Option[String] {
+fn key_problem(k: Cert, s: SigScheme) -> Option[String] {
     match s {
         SigEd25519 => {
             match k.key_kind {
@@ -508,7 +508,7 @@ pub fn key_problem(k: Cert, s: SigScheme) -> Option[String] {
     }
 }
 
-fn rsa_problem(k: Cert) -> Option[String] {
+private fn rsa_problem(k: Cert) -> Option[String] {
     match k.key_kind {
         RsaKey => {
             if rsa_key_of(k).is_none() { return Some(String.from("the issuer's RSA key is outside 2048 to 8192 bits or otherwise unusable")) }
@@ -520,7 +520,7 @@ fn rsa_problem(k: Cert) -> Option[String] {
 
 /// Does the key of certificate `k` verify `sig` over `msg` made with scheme `s`? (ECDSA: the
 /// hash is the scheme's, the curve the key's; RSA: PKCS#1 v1.5 or PSS with the scheme's hash and salt.)
-pub fn verify_with(k: Cert, s: SigScheme, msg: List[u8], sig: List[u8]) -> bool {
+fn verify_with(k: Cert, s: SigScheme, msg: List[u8], sig: List[u8]) -> bool {
     match s {
         SigEd25519 => {
             match k.key_kind {
@@ -567,16 +567,16 @@ pub fn verify_with(k: Cert, s: SigScheme, msg: List[u8], sig: List[u8]) -> bool 
 }
 
 /// Does `issuer`'s key verify `c`'s signature over its TBSCertificate?
-pub fn signed_by(c: Cert, issuer: Cert) -> bool { verify_with(issuer, sig_scheme(c), c.tbs, c.sig) }
+fn signed_by(c: Cert, issuer: Cert) -> bool { verify_with(issuer, sig_scheme(c), c.tbs, c.sig) }
 
 // ------------------------------------------------------------------ names
 
-fn lower(c: u8) -> u8 {
+private fn lower(c: u8) -> u8 {
     if c >= 65 && c <= 90 { return c + 32 }
     c
 }
 
-fn lower_all(b: List[u8]) -> List[u8] {
+private fn lower_all(b: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in b { out.push(lower(c)) }
     out
@@ -584,7 +584,7 @@ fn lower_all(b: List[u8]) -> List[u8] {
 
 /// A host name or address literal as bytes: dotted IPv4 or colon-separated IPv6 (with `::`),
 /// else `None`. Brackets are not accepted.
-pub fn parse_ip(host: List[u8]) -> Option[List[u8]] {
+fn parse_ip(host: List[u8]) -> Option[List[u8]] {
     if host.len() == 0 || host.len() > 45 { return None }
     let mut has_colon = false
     for c in host {
@@ -679,12 +679,12 @@ pub fn parse_ip(host: List[u8]) -> Option[List[u8]] {
     Some(out)
 }
 
-fn labels(b: List[u8]) -> List[List[u8]] { bytes.split(b, 46) }
+private fn labels(b: List[u8]) -> List[List[u8]] { bytes.split(b, 46) }
 
 /// Does the certificate name pattern `pat` (a SAN dNSName) match `host`? Case-insensitive;
 /// `*` is accepted only as the whole leftmost label, matches exactly one non-empty label,
 /// and only when at least two labels follow it (`*.example.com`, not `*.com`).
-pub fn dns_matches(pat: List[u8], host: List[u8]) -> bool {
+fn dns_matches(pat: List[u8], host: List[u8]) -> bool {
     let p = lower_all(pat)
     let mut h = lower_all(host)
     // a trailing dot on the host is the root label
@@ -720,7 +720,7 @@ pub fn dns_matches(pat: List[u8], host: List[u8]) -> bool {
 /// Is `host` (a DNS name or an IP literal) one of the certificate's names? With a SAN
 /// extension only the SAN counts; a certificate without one matches nothing (the CN is not
 /// consulted: RFC 6125 section 6.4.4, and every current browser).
-pub fn matches_host(c: Cert, host: List[u8]) -> bool {
+fn matches_host(c: Cert, host: List[u8]) -> bool {
     match parse_ip(host) {
         Some(ip) => {
             for x in c.ips {
@@ -740,13 +740,13 @@ pub fn matches_host(c: Cert, host: List[u8]) -> bool {
 // ------------------------------------------------------------------ trust
 
 /// Trust anchors.
-pub type Store = { roots: List[Cert], skipped: usize }
+type Store = { roots: List[Cert], skipped: usize }
 
-pub fn empty_store() -> Store { Store(List.new(), 0) }
+fn empty_store() -> Store { Store(List.new(), 0) }
 
 /// Adds the certificate `der` as a trust anchor; a certificate that does not parse is
 /// counted in `skipped`.
-pub fn add_der(inout s: Store, der: List[u8]) {
+fn add_der(inout s: Store, der: List[u8]) {
     match parse(der) {
         Ok(c) => s.roots.push(c)
         Err(_) => { s.skipped += 1 }
@@ -755,7 +755,7 @@ pub fn add_der(inout s: Store, der: List[u8]) {
 
 /// A store from PEM text with CERTIFICATE blocks (other blocks are ignored; certificates
 /// that do not parse are skipped and counted).
-pub fn store_from_pem(text: List[u8]) -> Result[Store, String] {
+fn store_from_pem(text: List[u8]) -> Result[Store, String] {
     let blocks = pem.decode_all(text)?
     let mut s = empty_store()
     for b in blocks {
@@ -768,7 +768,7 @@ pub fn store_from_pem(text: List[u8]) -> Result[Store, String] {
 /// (Fedora/RHEL, Debian/Ubuntu, Alpine/SUSE, FreeBSD); on Windows its certificate store, by the
 /// name under which the toolchain gives it (eider-lang's core/ABI.md "Windows"), and no such file:
 /// there `/etc` is a directory that any user could make.
-pub fn system_store() -> Result[Store, ioerror.Error] uses fs {
+fn system_store() -> Result[Store, ioerror.Error] uses fs {
     if sys.OS == "windows" { return store_from_pem(fs.read("/dev/eider/roots.pem".bytes())?).map_err(ioerror.invalid_data) }
     let paths = [
         "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/certs/ca-certificates.crt",
@@ -785,7 +785,7 @@ pub fn system_store() -> Result[Store, ioerror.Error] uses fs {
 
 // ------------------------------------------------------------------ chain validation
 
-pub type Reason =
+type Reason =
     | EmptyChain
     | Expired
     | NotYetValid
@@ -798,9 +798,9 @@ pub type Reason =
     | Unsupported
     | TooDeep
 
-pub type Failure = { reason: Reason, detail: String }
+type Failure = { reason: Reason, detail: String }
 
-pub fn reason_text(r: Reason) -> str {
+fn reason_text(r: Reason) -> str {
     match r {
         EmptyChain => "no certificate"
         Expired => "certificate has expired"
@@ -816,20 +816,20 @@ pub fn reason_text(r: Reason) -> str {
     }
 }
 
-fn fail(r: Reason) -> Failure { Failure(r, String.from(reason_text(r))) }
+private fn fail(r: Reason) -> Failure { Failure(r, String.from(reason_text(r))) }
 
 /// What the chain is for.
-pub type Purpose = | ServerAuth | ClientAuth
+type Purpose = | ServerAuth | ClientAuth
 
-pub const MAX_CHAIN: usize = 8
+const MAX_CHAIN: usize = 8
 
-fn in_window(c: Cert, now: i64) -> Option[Failure] {
+private fn in_window(c: Cert, now: i64) -> Option[Failure] {
     if now < c.not_before { return Some(fail(NotYetValid)) }
     if now > c.not_after { return Some(fail(Expired)) }
     None
 }
 
-fn is_anchor(c: Cert, store: Store) -> bool {
+private fn is_anchor(c: Cert, store: Store) -> bool {
     for r in store.roots {
         if bytes.eq(r.der, c.der) { return true }
     }
@@ -838,7 +838,7 @@ fn is_anchor(c: Cert, store: Store) -> bool {
 
 // A trust anchor that is a version 1 certificate (no extensions) is a CA by being trusted;
 // an intermediate the peer sent must say so.
-fn can_issue(issuer: Cert, below: usize, anchor: bool) -> Option[Failure] {
+private fn can_issue(issuer: Cert, below: usize, anchor: bool) -> Option[Failure] {
     if anchor && issuer.version == 0 && !issuer.has_bc { return None }
     if !issuer.has_bc || !issuer.is_ca { return Some(fail(NotCa)) }
     match issuer.key_usage {
@@ -854,7 +854,7 @@ fn can_issue(issuer: Cert, below: usize, anchor: bool) -> Option[Failure] {
 
 // The key identifier check narrows candidates when both sides have one; a mismatch is not
 // the right issuer, whatever the names say.
-fn key_ids_agree(c: Cert, issuer: Cert) -> bool {
+private fn key_ids_agree(c: Cert, issuer: Cert) -> bool {
     match c.aki {
         Some(a) => {
             match issuer.ski {
@@ -866,7 +866,7 @@ fn key_ids_agree(c: Cert, issuer: Cert) -> bool {
     }
 }
 
-fn extend(chain: List[Cert], store: Store, cur: Cert, depth: usize, now: i64, used: List[usize]) -> Result[Cert, Failure] {
+private fn extend(chain: List[Cert], store: Store, cur: Cert, depth: usize, now: i64, used: List[usize]) -> Result[Cert, Failure] {
     match in_window(cur, now) {
         Some(f) => return Err(f)
         None => {}
@@ -941,7 +941,7 @@ fn extend(chain: List[Cert], store: Store, cur: Cert, depth: usize, now: i64, us
 /// against `store` at Unix time `now`, for `purpose`; for a server certificate, `name` is the
 /// host name or IP literal it must be valid for (`None` skips the name check). Returns the
 /// trust anchor the chain ends at.
-pub fn verify_chain(chain: List[Cert], store: Store, now: i64, purpose: Purpose, name: Option[List[u8]]) -> Result[Cert, Failure] {
+fn verify_chain(chain: List[Cert], store: Store, now: i64, purpose: Purpose, name: Option[List[u8]]) -> Result[Cert, Failure] {
     if chain.len() == 0 { return Err(fail(EmptyChain)) }
     if chain.len() > MAX_CHAIN { return Err(fail(TooDeep)) }
     let leaf = chain[0].copy()

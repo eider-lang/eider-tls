@@ -7,35 +7,35 @@
 import crypto
 
 /// Bytes equal, in time that depends only on the length: the backend's `CRYPTO_memcmp`.
-pub fn eq(a: List[u8], b: List[u8]) -> bool {
+fn eq(a: List[u8], b: List[u8]) -> bool {
     if a.len() != b.len() { return false }
     crypto.ct_equal(a, b)
 }
 
 /// 1 if `x` is not zero, else 0, without a branch.
-pub fn nonzero(x: u32) -> u32 {
+fn nonzero(x: u32) -> u32 {
     let zero: u32 = 0
     (x | (zero -% x)) >> 31
 }
 
 /// 0xffffffff if `a == b`, else 0.
-pub fn mask_eq(a: u32, b: u32) -> u32 {
+fn mask_eq(a: u32, b: u32) -> u32 {
     let zero: u32 = 0
     zero -% (1 -% nonzero(a ^ b))
 }
 
 /// 0xffffffff if `a < b`, else 0 (any two u32 values; Hacker's Delight 2-12).
-pub fn mask_lt(a: u32, b: u32) -> u32 {
+fn mask_lt(a: u32, b: u32) -> u32 {
     let zero: u32 = 0
     zero -% ((a ^ ((a ^ b) | ((a -% b) ^ b))) >> 31)
 }
 
 /// `a` where `mask` is all ones, else `b`.
-pub fn select(mask: u32, a: u32, b: u32) -> u32 { (mask & a) | (~mask & b) }
+fn select(mask: u32, a: u32, b: u32) -> u32 { (mask & a) | (~mask & b) }
 
 /// Bytes equal without a data-dependent branch: the XOR of every pair is or-ed together, so
 /// the loop always runs to the end of the shorter list. Lists of different length are unequal.
-pub fn eq_pure(a: List[u8], b: List[u8]) -> bool {
+fn eq_pure(a: List[u8], b: List[u8]) -> bool {
     if a.len() != b.len() { return false }
     let mut acc: u32 = 0
     let mut i: usize = 0
@@ -47,7 +47,7 @@ pub fn eq_pure(a: List[u8], b: List[u8]) -> bool {
 }
 
 /// True if every byte is zero (no early exit).
-pub fn all_zero(a: List[u8]) -> bool {
+fn all_zero(a: List[u8]) -> bool {
     let mut acc: u32 = 0
     for x in a { acc = acc | (x as u32) }
     nonzero(acc) == 0

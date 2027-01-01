@@ -8,24 +8,24 @@ import tls.keys
 import tls.suite
 import tls.wire
 
-pub const CHANGE_CIPHER_SPEC: u8 = 20
-pub const ALERT: u8 = 21
-pub const HANDSHAKE: u8 = 22
-pub const APPLICATION_DATA: u8 = 23
+const CHANGE_CIPHER_SPEC: u8 = 20
+const ALERT: u8 = 21
+const HANDSHAKE: u8 = 22
+const APPLICATION_DATA: u8 = 23
 
-pub const MAX_PLAINTEXT: usize = 16384
-pub const MAX_PROTECTED: usize = 16640
+const MAX_PLAINTEXT: usize = 16384
+const MAX_PROTECTED: usize = 16640
 
 /// Records sent under one key before the sender asks for a key update (RFC 8446 section 5.5
 /// bounds AES-GCM at 2^24.5 full-size records per key; this stays below it).
-pub const REKEY_AFTER: u64 = 16777216
+const REKEY_AFTER: u64 = 16777216
 
 /// The keys of one direction.
-pub type Protector = { suite: suite.Suite, secret: crypto.Prk, key: crypto.AeadKey, iv: crypto.Nonce, seq: u64 }
+type Protector = { suite: suite.Suite, secret: crypto.Prk, key: crypto.AeadKey, iv: crypto.Nonce, seq: u64 }
 
-fn failed(e: crypto.Error) -> alert.Error { alert.protocol(alert.InternalError, "crypto provider failure") }
+private fn failed(e: crypto.Error) -> alert.Error { alert.protocol(alert.InternalError, "crypto provider failure") }
 
-pub fn protector(s: suite.Suite, secret: crypto.Prk) -> Result[Protector, alert.Error] {
+fn protector(s: suite.Suite, secret: crypto.Prk) -> Result[Protector, alert.Error] {
     match keys.traffic(s, secret) {
         Ok(t) => Ok(Protector(s, secret, t.key, t.iv, 0))
         Err(e) => Err(failed(e))
@@ -33,7 +33,7 @@ pub fn protector(s: suite.Suite, secret: crypto.Prk) -> Result[Protector, alert.
 }
 
 /// The traffic keys after a KeyUpdate: the next secret, sequence number zero.
-pub fn rekey(inout p: Protector) -> Result[(), alert.Error] {
+fn rekey(inout p: Protector) -> Result[(), alert.Error] {
     let next = match keys.next_secret(p.secret) {
         Ok(n) => n
         Err(e) => return Err(failed(e))
@@ -44,7 +44,7 @@ pub fn rekey(inout p: Protector) -> Result[(), alert.Error] {
 }
 
 /// A record header: type, legacy version 0x0303, length.
-pub fn header(ctype: u8, len: usize) -> List[u8] {
+fn header(ctype: u8, len: usize) -> List[u8] {
     let mut h: List[u8] = List.new()
     h.push(ctype)
     h.push(3)
@@ -54,7 +54,7 @@ pub fn header(ctype: u8, len: usize) -> List[u8] {
 }
 
 /// An unprotected record carrying `body` (at most MAX_PLAINTEXT bytes).
-pub fn plain(ctype: u8, body: List[u8]) -> List[u8] {
+fn plain(ctype: u8, body: List[u8]) -> List[u8] {
     let mut out = header(ctype, body.len())
     wire.put(inout out, body)
     out
@@ -62,7 +62,7 @@ pub fn plain(ctype: u8, body: List[u8]) -> List[u8] {
 
 /// Protects `content` (at most MAX_PLAINTEXT bytes) as one record of type `ctype`, with
 /// `pad` zero bytes of padding, and advances the sequence number.
-pub fn seal(inout p: Protector, ctype: u8, content: List[u8], pad: usize) -> Result[List[u8], alert.Error] {
+fn seal(inout p: Protector, ctype: u8, content: List[u8], pad: usize) -> Result[List[u8], alert.Error] {
     if content.len() > MAX_PLAINTEXT { return Err(alert.protocol(alert.InternalError, "record fragment too large")) }
     if p.seq == 18446744073709551615 { return Err(alert.protocol(alert.InternalError, "record sequence number exhausted")) }
     let mut inner = content.copy()
@@ -83,12 +83,12 @@ pub fn seal(inout p: Protector, ctype: u8, content: List[u8], pad: usize) -> Res
 }
 
 /// What a protected record held.
-pub type Opened = { ctype: u8, data: List[u8] }
+type Opened = { ctype: u8, data: List[u8] }
 
 /// Decrypts the body of a protected record whose header was `hdr` (5 bytes). Any failure is
 /// bad_record_mac (RFC 8446 section 5.2), so a peer learns nothing about why; an inner
 /// plaintext that is all zero is unexpected_message.
-pub fn open(inout p: Protector, hdr: List[u8], body: List[u8]) -> Result[Opened, alert.Error] {
+fn open(inout p: Protector, hdr: List[u8], body: List[u8]) -> Result[Opened, alert.Error] {
     if body.len() > MAX_PROTECTED { return Err(alert.protocol(alert.RecordOverflow, "record too long")) }
     if body.len() < crypto.TAG_LEN + 1 { return Err(alert.protocol(alert.DecodeError, "protected record too short")) }
     if p.seq == 18446744073709551615 { return Err(alert.protocol(alert.InternalError, "record sequence number exhausted")) }
@@ -107,7 +107,7 @@ pub fn open(inout p: Protector, hdr: List[u8], body: List[u8]) -> Result[Opened,
 }
 
 /// One framed record found in a buffer.
-pub type Parsed =
+type Parsed =
     | NeedMore(total: usize)
     | Record(ctype: u8, hdr: List[u8], body: List[u8], used: usize)
     | Bad(a: alert.Alert, why: String)
@@ -115,7 +115,7 @@ pub type Parsed =
 /// Frames the first record in `buf` from offset `at`. `limit` is the longest body accepted
 /// (MAX_PLAINTEXT before encryption starts, MAX_PROTECTED after). `NeedMore` says how many
 /// bytes from `at` the record needs altogether (5 until the header is complete).
-pub fn parse(buf: List[u8], at: usize, limit: usize) -> Parsed {
+fn parse(buf: List[u8], at: usize, limit: usize) -> Parsed {
     let avail = buf.len() - at
     if avail < 5 { return NeedMore(5) }
     let ct = buf[at]

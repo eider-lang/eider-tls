@@ -5,44 +5,44 @@
 //! value) a BOOLEAN that is not 0x00 or 0xFF, a non-minimal INTEGER, a BIT STRING whose
 //! unused bits are not zero. The readers return `None`; none of them can panic on any input.
 
-pub const BOOLEAN: u8 = 1
-pub const INTEGER: u8 = 2
-pub const BIT_STRING: u8 = 3
-pub const OCTET_STRING: u8 = 4
-pub const NULL: u8 = 5
-pub const OID: u8 = 6
-pub const UTF8_STRING: u8 = 12
-pub const PRINTABLE_STRING: u8 = 19
-pub const IA5_STRING: u8 = 22
-pub const UTC_TIME: u8 = 23
-pub const GENERALIZED_TIME: u8 = 24
-pub const SEQUENCE: u8 = 48
-pub const SET: u8 = 49
+const BOOLEAN: u8 = 1
+const INTEGER: u8 = 2
+const BIT_STRING: u8 = 3
+const OCTET_STRING: u8 = 4
+const NULL: u8 = 5
+const OID: u8 = 6
+const UTF8_STRING: u8 = 12
+const PRINTABLE_STRING: u8 = 19
+const IA5_STRING: u8 = 22
+const UTC_TIME: u8 = 23
+const GENERALIZED_TIME: u8 = 24
+const SEQUENCE: u8 = 48
+const SET: u8 = 49
 
 /// Context-specific, constructed `[n]`: 0xA0 + n.
-pub fn explicit(n: u8) -> u8 { 160 + n }
+fn explicit(n: u8) -> u8 { 160 + n }
 
 /// Context-specific, primitive `[n]`: 0x80 + n.
-pub fn implicit(n: u8) -> u8 { 128 + n }
+fn implicit(n: u8) -> u8 { 128 + n }
 
 /// One element: its tag, its content `b[start..end]`, and where it begins (`at`).
-pub type Tlv = { tag: u8, at: usize, start: usize, end: usize }
+type Tlv = { tag: u8, at: usize, start: usize, end: usize }
 
 /// A cursor over `b[i..end]`.
-pub type Dr = { b: List[u8], i: usize, end: usize }
+type Dr = { b: List[u8], i: usize, end: usize }
 
-pub fn reader(b: List[u8]) -> Dr {
+fn reader(b: List[u8]) -> Dr {
     let n = b.len()
     Dr(b, 0, n)
 }
 
 /// A reader on the content of `t`.
-pub fn into(d: Dr, t: Tlv) -> Dr { Dr(d.b, t.start, t.end) }
+fn into(d: Dr, t: Tlv) -> Dr { Dr(d.b, t.start, t.end) }
 
-pub fn done(d: Dr) -> bool { d.i >= d.end }
+fn done(d: Dr) -> bool { d.i >= d.end }
 
 /// The whole element `t` (header and content), copied.
-pub fn raw(d: Dr, t: Tlv) -> List[u8] {
+fn raw(d: Dr, t: Tlv) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut k = t.at.copy()
     while k < t.end {
@@ -53,7 +53,7 @@ pub fn raw(d: Dr, t: Tlv) -> List[u8] {
 }
 
 /// The content of `t`, copied.
-pub fn content(d: Dr, t: Tlv) -> List[u8] {
+fn content(d: Dr, t: Tlv) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut k = t.start.copy()
     while k < t.end {
@@ -64,7 +64,7 @@ pub fn content(d: Dr, t: Tlv) -> List[u8] {
 }
 
 /// The next element, which becomes consumed.
-pub fn next(inout d: Dr) -> Option[Tlv] {
+fn next(inout d: Dr) -> Option[Tlv] {
     if d.end - d.i < 2 { return None }
     let tag = d.b[d.i]
     if (tag & 31) == 31 { return None }
@@ -94,7 +94,7 @@ pub fn next(inout d: Dr) -> Option[Tlv] {
 }
 
 /// The next element if it has tag `tag`; otherwise `None` and `d` is not moved.
-pub fn expect(inout d: Dr, tag: u8) -> Option[Tlv] {
+fn expect(inout d: Dr, tag: u8) -> Option[Tlv] {
     let save = d.i.copy()
     let t = next(inout d)?
     if t.tag != tag {
@@ -105,13 +105,13 @@ pub fn expect(inout d: Dr, tag: u8) -> Option[Tlv] {
 }
 
 /// The tag of the next element without consuming it.
-pub fn peek_tag(d: Dr) -> Option[u8] {
+fn peek_tag(d: Dr) -> Option[u8] {
     if d.i >= d.end { return None }
     Some(d.b[d.i])
 }
 
 /// A BOOLEAN's value.
-pub fn boolean(d: Dr, t: Tlv) -> Option[bool] {
+fn boolean(d: Dr, t: Tlv) -> Option[bool] {
     if t.tag != BOOLEAN || t.end - t.start != 1 { return None }
     let v = d.b[t.start]
     if v == 0 { return Some(false) }
@@ -121,7 +121,7 @@ pub fn boolean(d: Dr, t: Tlv) -> Option[bool] {
 
 /// A non-negative INTEGER's big-endian bytes without the sign byte, or `None` for a
 /// negative or non-minimal one.
-pub fn uint_bytes(d: Dr, t: Tlv) -> Option[List[u8]] {
+fn uint_bytes(d: Dr, t: Tlv) -> Option[List[u8]] {
     if t.tag != INTEGER || t.end == t.start { return None }
     if d.b[t.start] >= 128 { return None }
     if t.end - t.start > 1 && d.b[t.start] == 0 && d.b[t.start + 1] < 128 { return None }
@@ -136,7 +136,7 @@ pub fn uint_bytes(d: Dr, t: Tlv) -> Option[List[u8]] {
 }
 
 /// A small non-negative INTEGER (up to 2^31 - 1).
-pub fn small_uint(d: Dr, t: Tlv) -> Option[u32] {
+fn small_uint(d: Dr, t: Tlv) -> Option[u32] {
     let b = uint_bytes(d, t)?
     if b.len() > 4 { return None }
     let mut v: u64 = 0
@@ -146,7 +146,7 @@ pub fn small_uint(d: Dr, t: Tlv) -> Option[u32] {
 }
 
 /// A BIT STRING's bytes when its unused-bits count is zero (public keys, signatures).
-pub fn bits_whole(d: Dr, t: Tlv) -> Option[List[u8]] {
+fn bits_whole(d: Dr, t: Tlv) -> Option[List[u8]] {
     if t.tag != BIT_STRING || t.end - t.start < 1 { return None }
     if d.b[t.start] != 0 { return None }
     let mut out: List[u8] = List.new()
@@ -160,7 +160,7 @@ pub fn bits_whole(d: Dr, t: Tlv) -> Option[List[u8]] {
 
 /// A BIT STRING of named bits (KeyUsage) as a mask: bit 0 (the first named bit) is 0x8000.
 /// DER requires trailing zero bits to be removed, so the last used bit is set.
-pub fn named_bits(d: Dr, t: Tlv) -> Option[u32] {
+fn named_bits(d: Dr, t: Tlv) -> Option[u32] {
     if t.tag != BIT_STRING || t.end - t.start < 1 { return None }
     let unused = d.b[t.start] as usize
     let nbytes = t.end - t.start - 1
@@ -180,7 +180,7 @@ pub fn named_bits(d: Dr, t: Tlv) -> Option[u32] {
 }
 
 /// Content of `t` equals `want`.
-pub fn eq(d: Dr, t: Tlv, want: List[u8]) -> bool {
+fn eq(d: Dr, t: Tlv, want: List[u8]) -> bool {
     if t.end - t.start != want.len() { return false }
     let mut k: usize = 0
     while k < want.len() {
@@ -191,22 +191,22 @@ pub fn eq(d: Dr, t: Tlv, want: List[u8]) -> bool {
 }
 
 /// Is `t` an OID with exactly these content octets?
-pub fn is_oid(d: Dr, t: Tlv, want: List[u8]) -> bool { t.tag == OID && eq(d, t, want) }
+fn is_oid(d: Dr, t: Tlv, want: List[u8]) -> bool { t.tag == OID && eq(d, t, want) }
 
 // ------------------------------------------------------------------ times
 
-fn digit(b: List[u8], at: usize) -> Option[i64] {
+private fn digit(b: List[u8], at: usize) -> Option[i64] {
     if at >= b.len() { return None }
     let c = b[at]
     if c < 48 || c > 57 { return None }
     Some((c - 48) as i64)
 }
 
-fn two(b: List[u8], at: usize) -> Option[i64] { Some(digit(b, at)? * 10 + digit(b, at + 1)?) }
+private fn two(b: List[u8], at: usize) -> Option[i64] { Some(digit(b, at)? * 10 + digit(b, at + 1)?) }
 
-fn is_leap(y: i64) -> bool { (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 }
+private fn is_leap(y: i64) -> bool { (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 }
 
-fn days_in(y: i64, m: i64) -> i64 {
+private fn days_in(y: i64, m: i64) -> i64 {
     match m {
         1 => 31
         2 => if is_leap(y) { 29 } else { 28 }
@@ -224,7 +224,7 @@ fn days_in(y: i64, m: i64) -> i64 {
 }
 
 /// Days from 1970-01-01 to y-m-d (proleptic Gregorian).
-pub fn days_from_civil(y0: i64, m: i64, d: i64) -> i64 {
+fn days_from_civil(y0: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y0 - 1 } else { y0 }
     let era = if y >= 0 { y / 400 } else { (y - 399) / 400 }
     let yoe = y - era * 400
@@ -236,7 +236,7 @@ pub fn days_from_civil(y0: i64, m: i64, d: i64) -> i64 {
 
 /// An RFC 5280 Time (UTCTime `YYMMDDHHMMSSZ` or GeneralizedTime `YYYYMMDDHHMMSSZ`, always
 /// UTC and with seconds) as Unix seconds.
-pub fn time(d: Dr, t: Tlv) -> Option[i64] {
+fn time(d: Dr, t: Tlv) -> Option[i64] {
     let b = content(d, t)
     let mut y: i64 = 0
     let mut at: usize = 0
